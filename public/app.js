@@ -12,6 +12,7 @@ const mainNav = $("main-nav"), mobileNavToggle = $("mobile-nav-toggle");
 const memoryState = {
   refDataUrl: null,
   proofByMatchKey: new Map(),
+  vaultMatchByCase: new Map(),
   lastCase: null,
   aiExplanation: null,
   aiExplanationSource: null,
@@ -422,6 +423,23 @@ async function runLiveScan({ refImg, refBytes, sourceLabel, demoMode, progressBo
     const inputHashes = extractPrimaryFingerprint(refImg);
     fpStep.lastElementChild.innerHTML = `<span class="badge badge-sage">Done locally</span>`;
 
+    let vaultMatch = null;
+    const vRes = await api("/api/protect").catch(() => ({}));
+    if (vRes.ok && Array.isArray(vRes.data.entries)) {
+      for (const e of vRes.data.entries) {
+        const exactSha = e.sha256 === inputSha;
+        const bestAvg = Math.min(
+          ...refVariants.map((v) => (hammingHex(v.phash, e.phash) + hammingHex(v.dhash, e.dhash) + hammingHex(v.ahash, e.ahash)) / 3)
+        );
+        if ((exactSha || bestAvg <= 10) && (!vaultMatch || exactSha || bestAvg < vaultMatch.avg)) {
+          vaultMatch = { label: e.label, exactSha, avg: Math.round(bestAvg * 10) / 10 };
+        }
+      }
+    }
+    if (vaultMatch) {
+      addProg(`Found in Protect Vault: <strong>${esc(vaultMatch.label)}</strong>`, `<span class="badge badge-sage">Protected ✓</span>`);
+    }
+
     const cnv = document.createElement("canvas");
     cnv.width = 480;
     cnv.height = Math.round((refImg.naturalHeight / refImg.naturalWidth) * 480);
@@ -510,6 +528,7 @@ async function runLiveScan({ refImg, refBytes, sourceLabel, demoMode, progressBo
     const saved = saveRes.data;
 
     for (const p of pendingProofs) memoryState.proofByMatchKey.set(`${saved.case_id}:${p.matchId}`, p.proofDataUrl);
+    if (vaultMatch) memoryState.vaultMatchByCase.set(saved.case_id, vaultMatch);
     memoryState.lastCase = saved;
     memoryState.aiExplanation = null;
     saveStep.lastElementChild.innerHTML = `<span class="badge badge-sage">Saved ✓</span>`;
@@ -532,6 +551,7 @@ async function renderReport(caseId) {
   const c = report.coverage || {};
   const sharedHosts = (report.host_groups || []).filter((g) => g.count >= 2);
   const removedCount = report.matches.filter((m) => m.takedown_status === "removed").length;
+  const vaultMatch = memoryState.vaultMatchByCase.get(report.case_id);
   const siteStatusBadge = (d) => d.status === "blocked" ? `<span class="badge badge-amber">Blocked</span>`
     : d.status === "unreachable" ? `<span class="badge badge-amber">Unreachable</span>`
     : d.matches_found > 0 ? `<span class="badge badge-accent">${d.matches_found} Match</span>`
@@ -563,6 +583,13 @@ async function renderReport(caseId) {
           · Audit seal (SHA-256): <code class="mono">${esc((report.audit_sha256 || "").slice(0, 16))}…</code>
         </p>
       </div>
+
+      ${vaultMatch ? `
+        <div class="card card-mint">
+          <span class="badge badge-sage">Protect Vault Match</span>
+          <h2 style="font-size:1.18rem;margin-top:8px">This photo is already registered as “${esc(vaultMatch.label)}”</h2>
+          <p class="small muted" style="margin:4px 0 0">Matched via ${vaultMatch.exactSha ? "exact SHA-256 fingerprint" : `perceptual distance ${vaultMatch.avg}/64`} — checked locally against your saved Vault hashes. No image was ever uploaded.</p>
+        </div>` : ""}
 
       ${sharedHosts.map((g) => `
         <div class="card card-mint row-between">
