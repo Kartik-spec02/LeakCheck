@@ -1,25 +1,25 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "leakcheck",
-  "main": "src/worker.js",
-  "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/mock/*"
-    ]
-  },
-  "kv_namespaces": [
-    {
-      "binding": "LEAKCHECK_KV",
-      "id": "<YOUR_KV_NAMESPACE_ID>",
-      "remote": true
-    }
-  ],
-  "ai": {
-    "binding": "AI"
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "leakcheck",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*",
+			"/mock/*"
+		]
+	},
+	"kv_namespaces": [
+		{
+			"binding": "LEAKCHECK_KV",
+			"id": "3607351d160040e6b3f09d97bd870eb3",
+			"remote": true
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	}
 }
