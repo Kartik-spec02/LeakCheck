@@ -1,0 +1,16 @@
+{
+  "name": "traceveil",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-upload NCII leak discovery, visual match proof, shared-host grouping, and takedown response built on Cloudflare Workers, KV, and Workers AI.",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "check": "node --check src/worker.js && node --check public/matcher.js && node --check public/app.js && node --check dev-server.mjs",
+    "cf:dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
